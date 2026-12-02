@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Brainrot Cases</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:#0f0f1a;color:#fff;padding:14px;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+.balance{font-size:2rem;font-weight:800;color:#ffd700;margin:6px 0 16px}
+.tabs{display:flex;gap:8px;width:100%;max-width:400px;margin-bottom:14px}
+.tab{flex:1;padding:9px;text-align:center;background:#1a1a2e;border-radius:10px;font-size:.85rem;cursor:pointer;border:1px solid #333}
+.tab.active{background:#3390ec;border-color:#3390ec}
+.screen{display:none;width:100%;max-width:400px}
+.screen.active{display:block}
+.cases{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.case{background:#1a1a2e;border-radius:14px;padding:14px;text-align:center;cursor:pointer;border:1px solid #333;transition:.15s}
+.case:active{transform:scale(.96);border-color:#ffd700}
+.case .emoji{font-size:2rem}
+.case .name{font-size:.85rem;margin:4px 0}
+.case .price{font-size:.75rem;color:#ffd700}
+.result{margin:14px 0;padding:12px;background:#16213e;border-radius:10px;min-height:48px;text-align:center;font-size:.9rem}
+.inv{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:10px;background:#1a1a2e;border-radius:10px;padding:10px;border-left:4px solid #555}
+.item .e{font-size:1.6rem}
+.item .info{flex:1}
+.item .nm{font-size:.85rem}
+.item .vl{font-size:.75rem;color:#ffd700}
+.item button{padding:6px 10px;border:none;border-radius:8px;background:#27ae60;color:#fff;font-size:.75rem;cursor:pointer}
+.empty{text-align:center;opacity:.6;font-size:.9rem;padding:20px}
+.admin{margin-top:auto;width:100%;max-width:400px;padding-top:16px;border-top:1px solid #222}
+.admin input{width:100%;padding:10px;border-radius:8px;border:1px solid #333;background:#0a0a14;color:#fff;margin-bottom:8px}
+.admin button{width:100%;padding:10px;border-radius:8px;border:none;background:#3390ec;color:#fff;font-weight:bold;cursor:pointer;margin-bottom:6px}
+.admin .reset{background:#e74c3c}
+</style>
+</head>
+<body>
+<div class="balance" id="bal">0 🪙</div>
+<div class="tabs">
+<div class="tab active" data-s="cases">Кейсы</div>
+<div class="tab" data-s="inv">Инвентарь</div>
+</div>
+
+<div class="screen active" id="s-cases">
+<div class="cases" id="cases"></div>
+<div class="result" id="result">Открой кейс</div>
+</div>
+
+<div class="screen" id="s-inv">
+<div class="inv" id="inv"></div>
+</div>
+
+<div class="admin">
+<input type="number" id="amount" placeholder="Количество монет" value="5000">
+<button onclick="setCoins()">Установить баланс</button>
+<button onclick="addCoins()">Добавить монеты</button>
+<button class="reset" onclick="resetAll()">Сброс</button>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const CASES = [
+{id:'basic',name:'Базовый',emoji:'📦',price:100},
+{id:'standard',name:'Стандарт',emoji:'🎁',price:500},
+{id:'premium',name:'Премиум',emoji:'💎',price:2500},
+{id:'free',name:'Бесплатный',emoji:'🎰',price:0}
+];
+
+const DROPS = [
+{name:'Обычный',emoji:'🟢',weight:60,mult:0.5},
+{name:'Редкий',emoji:'🔵',weight:25,mult:1.2},
+{name:'Эпик',emoji:'🟣',weight:10,mult:3},
+{name:'Легенда',emoji:'🟡',weight:4,mult:8},
+{name:'Мифик',emoji:'🔴',weight:1,mult:20}
+];
+
+let coins = 0;
+let inventory = []; // {name, emoji, value}
+
+function updateUI() {
+document.getElementById('bal').textContent = coins.toLocaleString() + ' 🪙';
+renderInv();
+if (tg?.CloudStorage) {
+tg.CloudStorage.setItem('coins', String(coins));
+tg.CloudStorage.setItem('inv', JSON.stringify(inventory));
+}
+localStorage.setItem('bc_coins', String(coins));
+localStorage.setItem('bc_inv', JSON.stringify(inventory));
+}
+
+function load() {
+if (tg?.CloudStorage) {
+tg.CloudStorage.getItem('coins', (e, v) => {
+coins = e ? 0 : (parseInt(v) || 0);
+tg.CloudStorage.getItem('inv', (e2, v2) => {
+try { inventory = e2 ? [] : (JSON.parse(v2) || []); } catch { inventory = []; }
+updateUI();
+});
+});
+} else {
+coins = parseInt(localStorage.getItem('bc_coins')) || 0;
+try { inventory = JSON.parse(localStorage.getItem('bc_inv')) || []; } catch { inventory = []; }
+updateUI();
+}
+}
+
+function renderCases() {
+document.getElementById('cases').innerHTML = CASES.map(c => `
+<div class="case" onclick="openCase('${c.id}')">
+<div class="emoji">${c.emoji}</div>
+<div class="name">${c.name}</div>
+<div class="price">${c.price===0?'Бесплатно':c.price+' 🪙'}</div>
+</div>`).join('');
+}
+
+function renderInv() {
+const el = document.getElementById('inv');
+if (!inventory.length) {
+el.innerHTML = '<div class="empty">Пусто. Открой кейс!</div>';
+return;
+}
+el.innerHTML = inventory.map((it, i) => `
+<div class="item" style="border-left-color:${colorFor(it.name)}">
+<div class="e">${it.emoji}</div>
+<div class="info">
+<div class="nm">${it.name}</div>
+<div class="vl">${it.value} 🪙</div>
+</div>
+<button onclick="sell(${i})">Продать</button>
+</div>`).join('');
+}
+
+function colorFor(name) {
+return {Обычный:'#2ecc71',Редкий:'#3498db',Эпик:'#9b59b6',Легенда:'#f1c40f',Мифик:'#e74c3c'}[name] || '#555';
+}
+
+function pickDrop() {
+const total = DROPS.reduce((s,d)=>s+d.weight,0);
+let r = Math.random()*total;
+for (const d of DROPS) { if (r < d.weight) return d; r -= d.weight; }
+return DROPS[0];
+}
+
+function openCase(id) {
+const c = CASES.find(x=>x.id===id);
+if (!c) return;
+if (c.price > coins) { document.getElementById('result').textContent='❌ Недостаточно монет'; return; }
+coins -= c.price;
+const d = pickDrop();
+const base = c.price===0 ? 20 : c.price;
+const val = Math.floor(base * d.mult);
+inventory.push({name:d.name, emoji:d.emoji, value:val});
+document.getElementById('result').textContent = `Выпал ${d.emoji} ${d.name} (${val} 🪙)`;
+updateUI();
+if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+function sell(i) {
+const it = inventory[i];
+if (!it) return;
+coins += it.value;
+inventory.splice(i,1);
+document.getElementById('result').textContent = `Продано: ${it.emoji} ${it.name} за ${it.value} 🪙`;
+updateUI();
+}
+
+function setCoins() {
+const v = parseInt(document.getElementById('amount').value);
+if (!isNaN(v) && v>=0) { coins=v; updateUI(); }
+}
+function addCoins() {
+const v = parseInt(document.getElementById('amount').value);
+if (!isNaN(v)) { coins+=v; if (coins<0) coins=0; updateUI(); }
+}
+function resetAll() {
+if (confirm('Сбросить всё?')) { coins=0; inventory=[]; updateUI(); }
+}
+
+document.querySelectorAll('.tab').forEach(t => {
+t.addEventListener('click', () => {
+document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+t.classList.add('active');
+document.getElementById('s-'+t.dataset.s).classList.add('active');
+});
+});
+
+renderCases();
+load();
+</script>
+</body>
+</html>
