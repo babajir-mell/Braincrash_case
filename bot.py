@@ -1,0 +1,104 @@
+import asyncio
+import sqlite3
+import os
+from aiogram import Bot, Dispatcher, types, F
+from aiogram.filters import Command
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+
+# Токен будет браться из настроек Render
+TOKEN = os.getenv("BOT_TOKEN") 
+ADMIN_PASSWORD = "бабачай_шляпгарита"
+
+conn = sqlite3.connect("game.db")
+cursor = conn.cursor()
+cursor.execute("""CREATE TABLE IF NOT EXISTS players (
+    tg_id INTEGER PRIMARY KEY,
+    game_id INTEGER UNIQUE,
+    username TEXT,
+    coins INTEGER DEFAULT 0,
+    is_banned INTEGER DEFAULT 0
+)""")
+conn.commit()
+
+class AdminStates(StatesGroup):
+    waiting_for_password = State()
+    waiting_for_user_id = State()
+    waiting_for_coins = State()
+
+bot = Bot(token=TOKEN)
+dp = Dispatcher()
+
+def register_player(tg_id, username):
+    cursor.execute("SELECT * FROM players WHERE tg_id = ?", (tg_id,))
+    user = cursor.fetchone()
+    if not user:
+        cursor.execute("SELECT MAX(game_id) FROM players")
+        max_id = cursor.fetchone()[0]
+        new_game_id = 100 if max_id is None else max_id + 1
+        cursor.execute("INSERT INTO players (tg_id, game_id, username) VALUES (?, ?, ?)", (tg_id, new_game_id, username))
+        conn.commit()
+        return new_game_id
+    return user[1]
+
+@dp.message(Command("start"))
+async def start(message: types.Message):
+    game_id = register_player(message.from_user.id, message.from_user.username or "Без юзернейма")
+    
+    text = (
+        f"Привет! 👋 Добро пожаловать в BrainCrash! 🍊\n"
+        f"Твой игровой ID: {game_id}\n\n"
+        f"Твои брейноты уже заждались апгрейда. Жми кнопки, открывай кейсы и качай свои статы!\n"
+        f"Погнали! 🚀"
+    )
+    
+    # Твоя новая ссылка на зимнее мини-приложение
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🎮 Открыть мини-приложение", web_app=types.WebAppInfo(url="https://luxury-tanuki-5901b2.netlify.app"))]
+    ])
+    
+    await message.answer(text, reply_markup=keyboard)
+
+@dp.message(Command("profile"))
+async def profile(message: types.Message):
+    cursor.execute("SELECT game_id, username, coins, is_banned FROM players WHERE tg_id = ?", (message.from_user.id,))
+    user = cursor.fetchone()
+    if user:
+        game_id, username, coins, is_banned = user
+        status = "🔴 Забанен" if is_banned else "🟢 Активен"
+        text = (
+            f"👤 **Твой профиль**\n\n"
+            f"🆔 ID: {game_id}\n"
+            f"🏷 Юзернейм: @{username}\n"
+            f"💰 Монеты: {coins}\n"
+            f"⚡ Статус: {status}"
+        )
+        await message.answer(text, parse_mode="Markdown")
+    else:
+        await message.answer("Сначала напиши /start!")
+
+@dp.message(Command("admin"))
+async def admin_login(message: types.Message, state: FSMContext):
+    await message.answer("🔐 Введите пароль для входа в админ-панель:")
+    await state.set_state(AdminStates.waiting_for_password)
+
+@dp.message(AdminStates.waiting_for_password)
+async def check_password(message: types.Message, state: FSMContext):
+    if message.text == ADMIN_PASSWORD:
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="💰 Выдать монеты", callback_data="admin_give")],
+            [InlineKeyboardButton(text="🚫 Забанить игрока", callback_data="admin_ban")]
+        ])
+        await message.answer("✅ Пароль верный. Вы в админ-панели!", reply_markup=keyboard)
+        await state.clear()
+    else:
+        await message.answer("❌ Неверный пароль.")
+        await state.clear()
+
+async def main():
+    print("Бот запущен!")
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())
