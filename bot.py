@@ -3,14 +3,16 @@ import sqlite3
 import os
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import FSInputFile
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
+from aiohttp import web
 
-# Токен будет браться из настроек Render
+# Берем токен из настроек Render (Environment Variables)
 TOKEN = os.getenv("BOT_TOKEN") 
-ADMIN_PASSWORD = "бабачай_шляпгарита"
+ADMIN_PASSWORD = "бабачай_шляпринат"
 
+# --- БАЗА ДАННЫХ ---
 conn = sqlite3.connect("game.db")
 cursor = conn.cursor()
 cursor.execute("""CREATE TABLE IF NOT EXISTS players (
@@ -24,12 +26,11 @@ conn.commit()
 
 class AdminStates(StatesGroup):
     waiting_for_password = State()
-    waiting_for_user_id = State()
-    waiting_for_coins = State()
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
+# --- ФУНКЦИИ БАЗЫ ---
 def register_player(tg_id, username):
     cursor.execute("SELECT * FROM players WHERE tg_id = ?", (tg_id,))
     user = cursor.fetchone()
@@ -42,6 +43,7 @@ def register_player(tg_id, username):
         return new_game_id
     return user[1]
 
+# --- ОБЫЧНЫЕ КОМАНДЫ ---
 @dp.message(Command("start"))
 async def start(message: types.Message):
     game_id = register_player(message.from_user.id, message.from_user.username or "Без юзернейма")
@@ -53,12 +55,13 @@ async def start(message: types.Message):
         f"Погнали! 🚀"
     )
     
-    # Твоя новая ссылка на зимнее мини-приложение
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🎮 Открыть мини-приложение", web_app=types.WebAppInfo(url="https://luxury-tanuki-5901b2.netlify.app"))]
-    ])
-    
-    await message.answer(text, reply_markup=keyboard)
+    # Отправляем фото с подписью (БЕЗ КНОПКИ)
+    try:
+        photo = FSInputFile("photo.png")
+        await message.answer_photo(photo=photo, caption=text)
+    except Exception as e:
+        # Если фото нет, отправим просто текст
+        await message.answer(text)
 
 @dp.message(Command("profile"))
 async def profile(message: types.Message):
@@ -78,6 +81,7 @@ async def profile(message: types.Message):
     else:
         await message.answer("Сначала напиши /start!")
 
+# --- АДМИНКА В БОТЕ ---
 @dp.message(Command("admin"))
 async def admin_login(message: types.Message, state: FSMContext):
     await message.answer("🔐 Введите пароль для входа в админ-панель:")
@@ -86,18 +90,50 @@ async def admin_login(message: types.Message, state: FSMContext):
 @dp.message(AdminStates.waiting_for_password)
 async def check_password(message: types.Message, state: FSMContext):
     if message.text == ADMIN_PASSWORD:
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="💰 Выдать монеты", callback_data="admin_give")],
-            [InlineKeyboardButton(text="🚫 Забанить игрока", callback_data="admin_ban")]
-        ])
-        await message.answer("✅ Пароль верный. Вы в админ-панели!", reply_markup=keyboard)
+        await message.answer("✅ Пароль верный. Вы в админ-панели!\nТеперь используйте сайт для выдачи монет.")
         await state.clear()
     else:
         await message.answer("❌ Неверный пароль.")
         await state.clear()
 
+# --- API ДЛЯ СВЯЗИ С САЙТОМ (ADMIN) ---
+async def handle_give(request):
+    try:
+        data = await request.json()
+        target_id = int(data.get('target_id'))
+        amount = int(data.get('amount'))
+        
+        cursor.execute("UPDATE players SET coins = coins + ? WHERE game_id = ?", (amount, target_id))
+        conn.commit()
+        return web.json_response({"status": "ok"})
+    except Exception as e:
+        return web.json_response({"status": "error", "error": str(e)}, status=400)
+
+async def handle_ban(request):
+    try:
+        data = await request.json()
+        target_id = int(data.get('target_id'))
+        
+        cursor.execute("UPDATE players SET is_banned = 1 WHERE game_id = ?", (target_id,))
+        conn.commit()
+        return web.json_response({"status": "ok"})
+    except Exception as e:
+        return web.json_response({"status": "error", "error": str(e)}, status=400)
+
+# --- ЗАПУСК ---
 async def main():
-    print("Бот запущен!")
+    print("Бот запущен! Ждем команды...")
+    
+    # Запускаем веб-сервер для сайта
+    app = web.Application()
+    app.router.add_post('/admin_give', handle_give)
+    app.router.add_post('/admin_ban', handle_ban)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, '0.0.0.0', 8080)
+    await site.start()
+    
+    # Запускаем бота
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
