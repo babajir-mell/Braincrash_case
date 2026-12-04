@@ -149,29 +149,20 @@ const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 /* ====== ДАННЫЕ ====== */
 const RAR = {c:"#8fa3bd", u:"#4ade80", r:"#4aa3ff", e:"#b66cff", l:"#ffc83d", m:"#ff5d5d"};
 const ITEMS = [
-  {id:"tung",  n:"Tung Tung Sahur",       e:"🪵", p:9,   r:"c"},
-  {id:"liri",  n:"Lirili Larila",         e:"🐘", p:12,  r:"c"},
-  {id:"trip",  n:"Trippi Troppi",         e:"🦐", p:15,  r:"c"},
-  {id:"bobr",  n:"Bobrito Bandito",       e:"🦫", p:18,  r:"u"},
-  {id:"capp",  n:"Cappuccino Assassino",  e:"☕", p:22,  r:"u"},
-  {id:"brr",   n:"Brr Brr Patapim",       e:"🌳", p:28,  r:"u"},
-  {id:"bomb",  n:"Bombardiro Crocodilo",  e:"🐊", p:35,  r:"r"},
-  {id:"tral",  n:"Tralalero Tralala",     e:"🦈", p:45,  r:"r"},
-  {id:"ball",  n:"Ballerina Cappuccina",  e:"💃", p:55,  r:"e"},
-  {id:"chimp", n:"Chimpanzini Bananini",  e:"🐒", p:65,  r:"e"},
-  {id:"vaca",  n:"La Vaca Saturno",       e:"🐄", p:80,  r:"l"},
-  {id:"los",   n:"Los Tralaleritos",      e:"🎸", p:130, r:"l"},
-  {id:"grai",  n:"Graipus Medussi",       e:"🍇", p:220, r:"e"},
-  {id:"nuclear",n:"Nuclearo Dinossauro",  e:"🦖", p:400, r:"m"},
-  {id:"gara",  n:"Garama y Madundung",    e:"🥫", p:700, r:"m"},
-  {id:"straw", n:"Strawberry Elephant",   e:"🍓", p:1200,r:"m"}
+  {id:"grande",  n:"La Grande Combinasion", e:"🎭", p:9,  r:"c"},
+  {id:"ketupat", n:"Ketupat Kepat",         e:"🍙", p:12, r:"c"},
+  {id:"tictac",  n:"Tic Tac Sahur",         e:"🥁", p:13, r:"u"},
+  {id:"ketchura",n:"Ketchura",              e:"🍅", p:20, r:"u"},
+  {id:"lavador", n:"Lavadorita",            e:"🧺", p:22, r:"r"},
+  {id:"secret",  n:"La Secret Combination", e:"🔐", p:35, r:"e"},
+  {id:"garama",  n:"Garama and Madung",     e:"🥫", p:50, r:"l"},
+  {id:"burguro", n:"Burguro and Fruyoro",   e:"🍔", p:80, r:"m"}
 ];
 const BY = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 const CASES = [
-  {id:"base", n:"Базовый кейс",   e:"🎁", price:15,  items:["tung","liri","trip","bobr","capp","brr","bomb","tral","ball","chimp","vaca"]},
-  {id:"snow", n:"Снежный кейс",   e:"❄️", price:40,  items:["trip","bobr","capp","brr","bomb","tral","ball","chimp","vaca","los"]},
-  {id:"gold", n:"Золотой кейс",   e:"👑", price:120, items:["brr","bomb","tral","ball","chimp","vaca","los","grai","nuclear"]},
-  {id:"mega", n:"Мега-кейс",      e:"💎", price:350, items:["ball","chimp","vaca","los","grai","nuclear","gara","straw"]}
+  {id:"base", n:"Базовый кейс", e:"🎁", price:15, items:["grande","ketupat","tictac","ketchura","lavador","secret","garama","burguro"]},
+  {id:"snow", n:"Снежный кейс", e:"❄️", price:35, items:["tictac","ketchura","lavador","secret","garama","burguro"]},
+  {id:"gold", n:"Золотой кейс", e:"👑", price:65, items:["lavador","secret","garama","burguro"]}
 ];
 const WEIGHT_POW = 1.55; // чем выше цена предмета, тем реже выпадает
 
@@ -179,7 +170,7 @@ const WEIGHT_POW = 1.55; // чем выше цена предмета, тем р
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let S = load();
 function fresh(){ return {bal:100, inv:[], best:null, hist:[], uid:100, banned:false, opened:0, upTot:0, upWin:0, seq:1}; }
-function load(){ try{ const j=JSON.parse(localStorage.getItem(CFG.SAVE_KEY)); if(j) return Object.assign(fresh(),j);}catch(e){} return fresh(); }
+function load(){ try{ const j=JSON.parse(localStorage.getItem(CFG.SAVE_KEY)); if(j){ const o=Object.assign(fresh(),j); o.inv=o.inv.filter(x=>BY[x.id]); if(o.best&&!BY[o.best]) o.best=null; return o; } }catch(e){} return fresh(); }
 function save(){ try{ localStorage.setItem(CFG.SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function newUid(){ return "i"+(S.seq++)+"_"+Math.random().toString(36).slice(2,6); }
 function addHist(t){ S.hist.unshift(t); S.hist=S.hist.slice(0,30); }
@@ -219,7 +210,8 @@ $("#profBtn").onclick=()=>show("prof");
 $$("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("on"));
 
 /* ====== ОБЩЕЕ ====== */
-function itemHTML(it,extra=""){ return `<div class="it" style="--r:${RAR[it.r]}"><span>${it.e}</span><small>${it.n}</small><b>${it.p} C</b>${extra}</div>`; }
+function pic(it,sz){ return `<img src="img/${it.id}.png" alt="" style="width:${sz}px;height:${sz}px;object-fit:contain" onerror="this.outerHTML='<span>${it.e}</span>'">`; }
+function itemHTML(it,extra=""){ return `<div class="it" style="--r:${RAR[it.r]}">${pic(it,46)}<small>${it.n}</small><b>${it.p} C</b>${extra}</div>`; }
 function render(){ $("#bal").textContent=fmt(S.bal); save(); }
 function pickWeighted(list){ const w=list.map(id=>Math.pow(BY[id].p,-WEIGHT_POW)); let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<list.length;i++){ r-=w[i]; if(r<=0) return BY[list[i]]; } return BY[list[list.length-1]]; }
 function give(it){ S.inv.push({uid:newUid(),id:it.id}); if(!S.best||it.p>BY[S.best].p) S.best=it.id; }
@@ -261,7 +253,7 @@ $("#openBtn").onclick=async()=>{
 let pending=[];
 function showDrop(drops){
   pending=drops; const sum=drops.reduce((a,d)=>a+d.p,0);
-  $("#dEmoji").textContent=drops.length>1?"🏆":drops[0].e;
+  $("#dEmoji").innerHTML=drops.length>1?"🏆":pic(drops[0],90);
   $("#dBody").innerHTML = drops.length===1
     ? `<div style="font-size:20px;font-weight:700">${drops[0].n}</div><div class="dim">Стоимость: ${drops[0].p} ${C}</div>`
     : drops.map(d=>`<div class="stat"><span>${d.e} ${d.n}</span><b>${d.p} C</b></div>`).join("");
@@ -294,7 +286,7 @@ $("#sellAll").onclick=()=>{
 /* ====== АПГРЕЙДЕР ====== */
 let upSel=null, upM={m:2,c:.5}, upBusy=false, rot=0;
 function nearest(price){ let b=null; for(const it of ITEMS){ if(it.p>price*.999 && (!b||it.p<b.p)) b=it; } return b; }
-function targetFor(o){ const want=BY[o.id].p*upM.m; return nearest(want)||ITEMS[ITEMS.length-1]; }
+function targetFor(o){ const from=BY[o.id], want=from.p*upM.m, top=ITEMS[ITEMS.length-1]; const t=nearest(want)||top; return t.p>from.p?t:null; }
 function drawWheel(){
   const cv=$("#wheel"), x=cv.getContext("2d"), c=250, R=235; x.clearRect(0,0,500,500);
   const a0=-Math.PI/2, a1=a0+upM.c*Math.PI*2;
@@ -307,7 +299,7 @@ function renderUp(){
   $("#upGrid").innerHTML=S.inv.map(o=>`<div data-u="${o.uid}">${itemHTML(BY[o.id],o===upSel?"":"")}</div>`).join("");
   $$("#upGrid [data-u]").forEach(d=>d.firstElementChild.classList.toggle("sel",upSel&&d.dataset.u===upSel.uid));
   if(upSel&&!S.inv.includes(upSel)) upSel=null;
-  if(upSel){ const it=BY[upSel.id], t=targetFor(upSel); $("#upSel").innerHTML=`${it.e} ${it.n} (${it.p} C)`; $("#upTarget").innerHTML=`Цель: ${t.e} ${t.n} — ${t.p} ${C}`; }
+  if(upSel){ const it=BY[upSel.id], t=targetFor(upSel); $("#upSel").innerHTML=`${it.e} ${it.n} (${it.p} C)`; $("#upTarget").innerHTML=t?`Цель: ${t.e} ${t.n} — ${t.p} ${C}`:"Выше этого предмета ничего нет"; }
   else { $("#upSel").textContent="Предмет не выбран"; $("#upTarget").textContent=""; }
   drawWheel();
 }
@@ -317,6 +309,7 @@ $("#upBtn").onclick=async()=>{
   if(upBusy||S.banned) return; ac();
   if(!upSel) return toast("Выберите предмет");
   const o=upSel, from=BY[o.id], to=targetFor(o);
+  if(!to) return toast("Для этого предмета нет улучшения");
   upBusy=true; $("#upBtn").disabled=true;
   const win=Math.random()<upM.c, deg=upM.c*360, margin=Math.min(6,deg*.12);
   const ang = win ? margin+Math.random()*(deg-2*margin) : deg+margin+Math.random()*(360-deg-2*margin);
