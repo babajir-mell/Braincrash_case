@@ -65,6 +65,15 @@ input{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);border-r
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:40;background:#000c;padding:10px 16px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none}
 #toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.strip,.arrow{transition-duration:.01s!important}}
+.cl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cc{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid var(--line);border-top:4px solid var(--cl,#4aa3ff);border-radius:16px;padding:10px 8px 8px;text-align:center}
+.cc:active{transform:scale(.97)}
+.cimg{height:118px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.cn{font-weight:700;margin-top:6px}.cpr{margin-top:6px;background:rgba(0,0,0,.35);border-radius:10px;padding:8px;font-weight:800;color:var(--gold)}
+.roul.sm{height:88px;margin:5px 0}.roul.sm .it{height:74px;font-size:24px}.roul.sm .it small{display:none}.roul.sm .it img{width:34px!important;height:34px!important}
+.ch{position:absolute;top:3px;right:4px;font-size:10px;font-style:normal;color:var(--dim)}
+.back{background:none;border:0;font-size:16px;color:var(--dim);padding:4px 0 8px}
+input[type=range]{padding:0;background:none;border:0;accent-color:var(--gold);height:32px}
 </style>
 </head>
 <body>
@@ -78,22 +87,26 @@ input{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);border-r
 </header>
 <main>
   <section class="tab on" id="t-cases">
-    <div class="caseTabs" id="caseTabs"></div>
-    <div class="card">
-      <div class="box" id="caseIcon">🎁</div>
-      <div style="text-align:center;font-weight:700" id="caseName"></div>
-      <div class="roul" id="roul"><div class="strip" id="strip"></div></div>
-      <div class="mult" id="qty"><button data-q="1" class="on">x1</button><button data-q="3">x3</button><button data-q="5">x5</button></div>
-      <div style="text-align:center" class="dim" id="casePrice"></div>
-      <button class="btn" id="openBtn" style="width:100%;margin-top:10px">Открыть кейс</button>
+    <div class="cl" id="caseList"></div>
+    <div id="casePage" style="display:none">
+      <button class="back" id="backBtn">← Все кейсы</button>
+      <div class="card" style="text-align:center">
+        <div class="box" id="caseHero"></div>
+        <h2 id="caseTitle" style="margin:4px 0"></h2>
+        <div id="roulWrap"></div>
+        <div class="mult" id="qty"></div>
+        <button class="btn" id="openBtn" style="width:100%;margin-top:6px"></button>
+      </div>
+      <div class="card"><div class="dim" style="margin-bottom:8px">Что может выпасть</div><div class="grid" id="caseItems"></div></div>
     </div>
-    <div class="card"><div class="dim" style="margin-bottom:8px">Что внутри</div><div class="grid" id="caseItems"></div></div>
   </section>
   <section class="tab" id="t-up">
     <div class="card">
       <div id="upSel" class="dim" style="text-align:center">Предмет не выбран</div>
-      <div class="mult" id="upMult"><button data-m="2" data-c=".5" class="on">x2 (50%)</button><button data-m="4" data-c=".25">x4 (25%)</button><button data-m="10" data-c=".1">x10 (10%)</button></div>
       <div class="wheelBox"><canvas id="wheel" width="500" height="500"></canvas><div class="arrow" id="arrow"><i></i></div><div class="wheelC" id="wheelC">50%</div></div>
+      <div style="text-align:center" class="dim">Шанс: <b id="upPct">50</b>%</div>
+      <input type="range" id="upRange" min="1" max="75" step="1" value="50">
+      <div class="mult" id="upPre"><button data-c="50">x2 (50%)</button><button data-c="25">x4 (25%)</button><button data-c="10">x10 (10%)</button></div>
       <div id="upTarget" class="dim" style="text-align:center;min-height:20px"></div>
       <button class="btn green" id="upBtn" style="width:100%;margin-top:10px">Улучшить</button>
     </div>
@@ -149,221 +162,25 @@ const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 /* ====== ДАННЫЕ ====== */
 const RAR = {c:"#8fa3bd", u:"#4ade80", r:"#4aa3ff", e:"#b66cff", l:"#ffc83d", m:"#ff5d5d"};
 const ITEMS = [
-  {id:"grande",  n:"La Grande Combinasion", e:"🎭", p:9,  r:"c"},
-  {id:"ketupat", n:"Ketupat Kepat",         e:"🍙", p:12, r:"c"},
-  {id:"tictac",  n:"Tic Tac Sahur",         e:"🥁", p:13, r:"u"},
-  {id:"ketchura",n:"Ketchura",              e:"🍅", p:20, r:"u"},
-  {id:"lavador", n:"Lavadorita",            e:"🧺", p:22, r:"r"},
-  {id:"secret",  n:"La Secret Combination", e:"🔐", p:35, r:"e"},
-  {id:"garama",  n:"Garama and Madung",     e:"🥫", p:50, r:"l"},
-  {id:"burguro", n:"Burguro and Fruyoro",   e:"🍔", p:80, r:"m"}
-];
-const BY = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
-const CASES = [
-  {id:"base", n:"Базовый кейс", e:"🎁", price:15, items:["grande","ketupat","tictac","ketchura","lavador","secret","garama","burguro"]},
-  {id:"snow", n:"Снежный кейс", e:"❄️", price:35, items:["tictac","ketchura","lavador","secret","garama","burguro"]},
-  {id:"gold", n:"Золотой кейс", e:"👑", price:65, items:["lavador","secret","garama","burguro"]}
-];
-const WEIGHT_POW = 1.55; // чем выше цена предмета, тем реже выпадает
-
-/* ====== СОСТОЯНИЕ ====== */
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-let S = load();
-function fresh(){ return {bal:100, inv:[], best:null, hist:[], uid:100, banned:false, opened:0, upTot:0, upWin:0, seq:1}; }
-function load(){ try{ const j=JSON.parse(localStorage.getItem(CFG.SAVE_KEY)); if(j){ const o=Object.assign(fresh(),j); o.inv=o.inv.filter(x=>BY[x.id]); if(o.best&&!BY[o.best]) o.best=null; return o; } }catch(e){} return fresh(); }
-function save(){ try{ localStorage.setItem(CFG.SAVE_KEY, JSON.stringify(S)); }catch(e){} }
-function newUid(){ return "i"+(S.seq++)+"_"+Math.random().toString(36).slice(2,6); }
-function addHist(t){ S.hist.unshift(t); S.hist=S.hist.slice(0,30); }
-function fmt(n){ return Math.round(n).toLocaleString("ru-RU"); }
-function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),2200); }
-const C = '<span class="coin">C</span>';
-
-/* ====== ЗВУКИ (встроенные, WebAudio) ====== */
-let AC; function ac(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } return AC; }
-function beep(f,d,t="sine",v=.12,when=0){ const a=ac(); if(!a) return; const o=a.createOscillator(), g=a.createGain(); o.type=t; o.frequency.value=f; const s=a.currentTime+when; g.gain.setValueAtTime(v,s); g.gain.exponentialRampToValueAtTime(.001,s+d); o.connect(g); g.connect(a.destination); o.start(s); o.stop(s+d); }
-const SND = {
-  open(){ for(let i=0;i<14;i++) beep(300+i*40,.08,"square",.05,i*.07); },
-  drop(){ [523,659,784,1047].forEach((f,i)=>beep(f,.25,"triangle",.14,i*.09)); },
-  win(){ [523,659,784,1047,1319].forEach((f,i)=>beep(f,.3,"triangle",.15,i*.1)); },
-  lose(){ [330,262,196].forEach((f,i)=>beep(f,.35,"sawtooth",.1,i*.18)); },
-  tick(){ beep(900,.04,"square",.03); }
-};
-function haptic(t="light"){ try{ tg.HapticFeedback.impactOccurred(t);}catch(e){} }
-
-/* ====== СНЕГ ====== */
-(function(){
-  const cv=$("#snow"), x=cv.getContext("2d"); let W,H,fl=[];
-  function rs(){ W=cv.width=innerWidth; H=cv.height=innerHeight; fl=Array.from({length:Math.min(90,W/5)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.6+.8,s:Math.random()*.8+.4,d:Math.random()*Math.PI*2})); }
-  rs(); addEventListener("resize",rs);
-  if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-  (function tick(){ x.clearRect(0,0,W,H); x.fillStyle="rgba(255,255,255,.85)"; for(const f of fl){ f.y+=f.s; f.d+=.012; f.x+=Math.sin(f.d)*.4; if(f.y>H){f.y=-5;f.x=Math.random()*W;} x.beginPath(); x.arc(f.x,f.y,f.r,0,7); x.fill(); } requestAnimationFrame(tick); })();
-})();
-
-/* ====== НАВИГАЦИЯ ====== */
-function show(t){
-  $$(".tab").forEach(e=>e.classList.toggle("on",e.id==="t-"+t));
-  $$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
-  if(t==="inv") renderInv(); if(t==="up") renderUp(); if(t==="prof") renderProf(); haptic();
-}
-$("#nav").onclick=e=>{ const b=e.target.closest("button"); if(b) show(b.dataset.t); };
-$("#profBtn").onclick=()=>show("prof");
-$$("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("on"));
-
-/* ====== ОБЩЕЕ ====== */
-function pic(it,sz){ return `<img src="img/${it.id}.png" alt="" style="width:${sz}px;height:${sz}px;object-fit:contain" onerror="this.outerHTML='<span>${it.e}</span>'">`; }
-function itemHTML(it,extra=""){ return `<div class="it" style="--r:${RAR[it.r]}">${pic(it,46)}<small>${it.n}</small><b>${it.p} C</b>${extra}</div>`; }
-function render(){ $("#bal").textContent=fmt(S.bal); save(); }
-function pickWeighted(list){ const w=list.map(id=>Math.pow(BY[id].p,-WEIGHT_POW)); let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<list.length;i++){ r-=w[i]; if(r<=0) return BY[list[i]]; } return BY[list[list.length-1]]; }
-function give(it){ S.inv.push({uid:newUid(),id:it.id}); if(!S.best||it.p>BY[S.best].p) S.best=it.id; }
-
-/* ====== КЕЙСЫ ====== */
-let curCase=CASES[0], qty=1, busy=false;
-function renderCaseTabs(){
-  $("#caseTabs").innerHTML=CASES.map(c=>`<button data-c="${c.id}" class="${c===curCase?"on":""}">${c.e} ${c.n} · ${c.price}</button>`).join("");
-  $("#caseIcon").textContent=curCase.e; $("#caseName").textContent=curCase.n;
-  $("#caseItems").innerHTML=curCase.items.map(id=>itemHTML(BY[id])).join("");
-  updPrice(); fillIdle();
-}
-function updPrice(){ $("#casePrice").innerHTML=`Цена: ${curCase.price*qty} ${C}`; }
-$("#caseTabs").onclick=e=>{ const b=e.target.closest("button"); if(!b||busy) return; curCase=CASES.find(c=>c.id===b.dataset.c); renderCaseTabs(); };
-$("#qty").onclick=e=>{ const b=e.target.closest("button"); if(!b||busy) return; qty=+b.dataset.q; $$("#qty button").forEach(x=>x.classList.toggle("on",x===b)); updPrice(); };
-function fillIdle(){ const s=$("#strip"); s.style.transition="none"; s.style.transform="translateX(0)"; s.innerHTML=Array.from({length:14},()=>itemHTML(pickWeighted(curCase.items))).join(""); }
-const CARD=96; // ширина карточки с отступами
-async function spin(winner){
-  const s=$("#strip"), N=56, WIN=48, list=[];
-  for(let i=0;i<N;i++) list.push(i===WIN?winner:pickWeighted(curCase.items));
-  s.style.transition="none"; s.style.transform="translateX(0)"; s.innerHTML=list.map(itemHTML).join("");
-  void s.offsetWidth;
-  const w=$("#roul").clientWidth, off=(Math.random()-.5)*CARD*.7;
-  const target=-(WIN*CARD+CARD/2-w/2+off);
-  s.style.transition="transform 6s cubic-bezier(.08,.6,.12,1)"; s.style.transform=`translateX(${target}px)`;
-  let last=-1; const t0=performance.now(); const iv=setInterval(()=>{ const m=new DOMMatrix(getComputedStyle(s).transform).m41; const k=Math.floor((-m+w/2)/CARD); if(k!==last){last=k;SND.tick();} if(performance.now()-t0>6100) clearInterval(iv); },40);
-  await new Promise(r=>setTimeout(r,6100));
-}
-$("#openBtn").onclick=async()=>{
-  if(busy||S.banned) return; ac();
-  const cost=curCase.price*qty;
-  if(S.bal<cost) return toast("Не хватает монет");
-  busy=true; $("#openBtn").disabled=true; S.bal-=cost; S.opened+=qty; render(); SND.open(); haptic("medium");
-  const drops=Array.from({length:qty},()=>pickWeighted(curCase.items));
-  await spin(drops[0]);
-  SND.drop(); haptic("heavy"); busy=false; $("#openBtn").disabled=false;
-  showDrop(drops);
-};
-let pending=[];
-function showDrop(drops){
-  pending=drops; const sum=drops.reduce((a,d)=>a+d.p,0);
-  $("#dEmoji").innerHTML=drops.length>1?"🏆":pic(drops[0],90);
-  $("#dBody").innerHTML = drops.length===1
-    ? `<div style="font-size:20px;font-weight:700">${drops[0].n}</div><div class="dim">Стоимость: ${drops[0].p} ${C}</div>`
-    : drops.map(d=>`<div class="stat"><span>${d.e} ${d.n}</span><b>${d.p} C</b></div>`).join("");
-  $("#dSell").innerHTML=`Продать за ${sum} ${C}`;
-  $("#mDrop").classList.add("on");
-}
-function closeDrop(){ $("#mDrop").classList.remove("on"); pending=[]; render(); }
-$("#dSell").onclick=()=>{ const sum=pending.reduce((a,d)=>a+d.p,0); pending.forEach(d=>{ if(!S.best||d.p>BY[S.best].p) S.best=d.id; }); S.bal+=sum; addHist(`Выпало и продано: ${pending.map(d=>d.n).join(", ")} (+${sum} C)`); closeDrop(); };
-$("#dKeep").onclick=()=>{ pending.forEach(give); addHist(`Выпало: ${pending.map(d=>d.n).join(", ")}`); closeDrop(); };
-
-/* ====== ИНВЕНТАРЬ ====== */
-function renderInv(){
-  const g=$("#invGrid"); const inv=S.inv.slice().sort((a,b)=>BY[b.id].p-BY[a.id].p);
-  g.innerHTML=inv.map(o=>`<div data-u="${o.uid}">${itemHTML(BY[o.id])}</div>`).join("");
-  $("#invEmpty").style.display=inv.length?"none":"block";
-  $("#invSum").innerHTML=`Всего: ${S.inv.reduce((a,o)=>a+BY[o.id].p,0)} ${C}`;
-}
-$("#invGrid").onclick=e=>{
-  const d=e.target.closest("[data-u]"); if(!d) return;
-  const o=S.inv.find(x=>x.uid===d.dataset.u); if(!o) return; const it=BY[o.id];
-  if(!confirm(`Продать «${it.n}» за ${it.p} C?`)) return;
-  S.inv=S.inv.filter(x=>x!==o); S.bal+=it.p; addHist(`Продано: ${it.n} (+${it.p} C)`); render(); renderInv(); haptic();
-};
-$("#sellAll").onclick=()=>{
-  if(!S.inv.length) return; const sum=S.inv.reduce((a,o)=>a+BY[o.id].p,0);
-  if(!confirm(`Продать все предметы за ${sum} C?`)) return;
-  S.inv=[]; S.bal+=sum; addHist(`Продан весь инвентарь (+${sum} C)`); render(); renderInv();
-};
-
-/* ====== АПГРЕЙДЕР ====== */
-let upSel=null, upM={m:2,c:.5}, upBusy=false, rot=0;
-function nearest(price){ let b=null; for(const it of ITEMS){ if(it.p>price*.999 && (!b||it.p<b.p)) b=it; } return b; }
-function targetFor(o){ const from=BY[o.id], want=from.p*upM.m, top=ITEMS[ITEMS.length-1]; const t=nearest(want)||top; return t.p>from.p?t:null; }
-function drawWheel(){
-  const cv=$("#wheel"), x=cv.getContext("2d"), c=250, R=235; x.clearRect(0,0,500,500);
-  const a0=-Math.PI/2, a1=a0+upM.c*Math.PI*2;
-  x.lineWidth=40; x.beginPath(); x.arc(c,c,R-20,a0,a1); x.strokeStyle="#2ecc71"; x.stroke();
-  x.beginPath(); x.arc(c,c,R-20,a1,a0+Math.PI*2); x.strokeStyle="#e5484d"; x.stroke();
-  x.fillStyle="rgba(8,30,75,.85)"; x.beginPath(); x.arc(c,c,R-48,0,7); x.fill();
-  $("#wheelC").textContent=Math.round(upM.c*100)+"%";
-}
-function renderUp(){
-  $("#upGrid").innerHTML=S.inv.map(o=>`<div data-u="${o.uid}">${itemHTML(BY[o.id],o===upSel?"":"")}</div>`).join("");
-  $$("#upGrid [data-u]").forEach(d=>d.firstElementChild.classList.toggle("sel",upSel&&d.dataset.u===upSel.uid));
-  if(upSel&&!S.inv.includes(upSel)) upSel=null;
-  if(upSel){ const it=BY[upSel.id], t=targetFor(upSel); $("#upSel").innerHTML=`${it.e} ${it.n} (${it.p} C)`; $("#upTarget").innerHTML=t?`Цель: ${t.e} ${t.n} — ${t.p} ${C}`:"Выше этого предмета ничего нет"; }
-  else { $("#upSel").textContent="Предмет не выбран"; $("#upTarget").textContent=""; }
-  drawWheel();
-}
-$("#upGrid").onclick=e=>{ if(upBusy) return; const d=e.target.closest("[data-u]"); if(!d) return; upSel=S.inv.find(o=>o.uid===d.dataset.u); renderUp(); };
-$("#upMult").onclick=e=>{ const b=e.target.closest("button"); if(!b||upBusy) return; upM={m:+b.dataset.m,c:+b.dataset.c}; $$("#upMult button").forEach(x=>x.classList.toggle("on",x===b)); renderUp(); };
-$("#upBtn").onclick=async()=>{
-  if(upBusy||S.banned) return; ac();
-  if(!upSel) return toast("Выберите предмет");
-  const o=upSel, from=BY[o.id], to=targetFor(o);
-  if(!to) return toast("Для этого предмета нет улучшения");
-  upBusy=true; $("#upBtn").disabled=true;
-  const win=Math.random()<upM.c, deg=upM.c*360, margin=Math.min(6,deg*.12);
-  const ang = win ? margin+Math.random()*(deg-2*margin) : deg+margin+Math.random()*(360-deg-2*margin);
-  const a=$("#arrow"); const base=Math.ceil(rot/360)*360; rot=base+360*6+ang;
-  a.style.transition="transform 6s cubic-bezier(.12,.6,.1,1)"; a.style.transform=`rotate(${rot}deg)`;
-  SND.open(); await new Promise(r=>setTimeout(r,6200));
-  S.upTot++; 
-  if(win){ S.upWin++; S.inv=S.inv.filter(x=>x!==o); const n={uid:newUid(),id:to.id}; S.inv.push(n); if(!S.best||to.p>BY[S.best].p) S.best=to.id; addHist(`Апгрейд: ${from.n} → ${to.n}`); SND.win(); haptic("heavy"); upSel=n;
-    $("#uEmoji").textContent="🏆"; $("#uTitle").textContent="Успех!"; $("#uBody").innerHTML=`${from.e} ${from.n} → ${to.e} <b>${to.n}</b>`; }
-  else { S.inv=S.inv.filter(x=>x!==o); upSel=null; addHist(`Апгрейд не удался: потерян ${from.n}`); SND.lose(); haptic("heavy");
-    $("#uEmoji").textContent="❌"; $("#uTitle").textContent="Проигрыш"; $("#uBody").textContent=`Предмет «${from.n}» сгорел. Повезёт в следующий раз.`; }
-  render(); upBusy=false; $("#upBtn").disabled=false; $("#mUp").classList.add("on");
-};
-$("#uOk").onclick=()=>{ $("#mUp").classList.remove("on"); const a=$("#arrow"); a.style.transition="none"; rot=0; a.style.transform="rotate(0deg)"; renderUp(); };
-
-/* ====== ПРОФИЛЬ ====== */
-function renderProf(){
-  const name = tgUser ? (tgUser.username?"@"+tgUser.username:tgUser.first_name) : "@username";
-  $("#pName").textContent=name; $("#pId").textContent="ID: "+S.uid;
-  $("#pBal").innerHTML=`${fmt(S.bal)} ${C}`;
-  $("#pBest").textContent=S.best?`${BY[S.best].e} ${BY[S.best].n} (${BY[S.best].p} C)`:"—";
-  $("#pOpen").textContent=S.opened; $("#pUp").textContent=`${S.upWin} / ${S.upTot}`;
-  $("#hist").innerHTML=S.hist.length?S.hist.map(h=>`<div><span>${h}</span></div>`).join(""):'<div class="dim">Пока пусто</div>';
-}
-
-/* ====== АДМИН ====== */
-$("#secret").onclick=()=>{ $("#adLogin").style.display="block"; $("#adMain").style.display="none"; $("#adPass").value=""; $("#mAdmin").classList.add("on"); };
-$("#adGo").onclick=()=>{ if($("#adPass").value===CFG.ADMIN_PASS){ $("#adLogin").style.display="none"; $("#adMain").style.display="block"; } else toast("Неверный пароль"); };
-async function adminCall(action,id,amount){
-  if(CFG.API){
-    try{ const r=await fetch(CFG.API+"/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,id,amount,password:CFG.ADMIN_PASS})}); if(!r.ok) throw 0; toast("Отправлено боту"); }
-    catch(e){ toast("Бот недоступен"); }
-  } else toast("API не задан: применено только на этом устройстве");
-  if(id===S.uid){ applyAdmin(action,amount); }
-}
-function applyAdmin(action,amount){
-  if(action==="give"){ S.bal+=amount; addHist(`Админ выдал ${amount} C`); }
-  if(action==="ban") S.banned=true; if(action==="unban") S.banned=false;
-  render(); checkBan();
-}
-$("#adGive").onclick=()=>{ const id=+$("#adId").value, n=+$("#adAmt").value; if(!id||!n) return toast("Введите ID и сумму"); adminCall("give",id,n); };
-$("#adBan").onclick=()=>{ const id=+$("#adId").value; if(!id) return toast("Введите ID"); adminCall("ban",id,0); };
-$("#adUnban").onclick=()=>{ const id=+$("#adId").value; if(!id) return toast("Введите ID"); adminCall("unban",id,0); };
-function checkBan(){ $("#mBan").classList.toggle("on",!!S.banned); }
-async function sync(){
-  if(!CFG.API) return;
-  try{ const r=await fetch(`${CFG.API}/sync?id=${S.uid}&tg=${tgUser?tgUser.id:0}`); const j=await r.json();
-    if(j.uid&&j.uid!==S.uid){ S.uid=j.uid; }
-    if(j.grant){ S.bal+=j.grant; addHist(`Получено от админа: ${j.grant} C`); }
-    S.banned=!!j.banned; render(); checkBan(); }catch(e){}
-}
-
-/* ====== СТАРТ ====== */
-renderCaseTabs(); render(); checkBan(); sync(); setInterval(sync,30000);
-</script>
-</body>
-</html>
+  {id:"grande",n:"La Grande Combinasion",e:"🎭",p:9},{id:"bunito",n:"Bunito Spinito",e:"🐰",p:9},
+  {id:"tang",n:"Tang Tang Keletang",e:"🏏",p:10},{id:"ketupat",n:"Ketupat Kepat",e:"🍙",p:12},
+  {id:"los67",n:"Los 67",e:"6️⃣",p:12},{id:"tictac",n:"Tic Tac Sahur",e:"🥁",p:13},
+  {id:"puggy",n:"Money Puggy",e:"🐶",p:14},{id:"combi",n:"Los Combinasionas",e:"🎩",p:14},
+  {id:"lavspin",n:"Lavadorito Spinito",e:"🧺",p:14},{id:"basket",n:"Bunny Basket",e:"🧺",p:14},
+  {id:"nuclear",n:"Nuclearo Dinossauro",e:"🦖",p:15},{id:"ketchura",n:"Ketchura",e:"🍅",p:20},
+  {id:"lavador",n:"Lavadorita",e:"🫧",p:22},{id:"hammy",n:"Spinny Hammy",e:"🐹",p:22},
+  {id:"losbros",n:"Los Bros",e:"🧑‍🤝‍🧑",p:24},{id:"chorita",n:"Chorita Bonito",e:"🌸",p:25},
+  {id:"orca",n:"Orcaledon",e:"🐋",p:28},{id:"secret",n:"La Secret Combination",e:"🔐",p:35},
+  {id:"ventoliero",n:"Ventoliero Pavonero",e:"🦚",p:41},{id:"primos",n:"Los Primos",e:"👬",p:42},
+  {id:"garama",n:"Garama and Madundung",e:"🥫",p:51},{id:"noodle",n:"Noodle Noodle Poodle",e:"🍜",p:54},
+  {id:"sammyni",n:"Sammyni Fattini",e:"🌮",p:70},{id:"eviledon",n:"Eviledon",e:"👹",p:71},
+  {id:"burguro",n:"Burguro and Fruyoro",e:"🍔",p:80},{id:"losjolly",n:"Los Jolly Combinasionas",e:"🎁",p:86},
+  {id:"pegasus",n:"Celestial Pegasus",e:"🦄",p:93},{id:"musya",n:"Musya",e:"🐭",p:100},
+  {id:"cupids",n:"Los Cupids",e:"💘",p:120},{id:"hotspot",n:"Los Hotspotsitos",e:"💀",p:124},
+  {id:"capitano",n:"Capitano Moby",e:"🏴‍☠️",p:127},{id:"spaghet",n:"Los Spaghettis",e:"🍝",p:128},
+  {id:"cooki",n:"Cooki and Milki",e:"🥛",p:130},{id:"jolly",n:"Jolly Jolly Sahur",e:"🎅",p:132},
+  {id:"reindeer",n:"Money Money Reindeer",e:"🦌",p:133},{id:"sleigh",n:"Reinito Sleighito",e:"🛷",p:151},
+  {id:"sekolah",n:"La Ginger Sekolah",e:"🏫",p:156},{id:"tralaledon",n:"Tralaledon",e:"🦈",p:116},
+  {id:"amigos",n:"Los Amigos",e:"🪇",p:191},{id:"festive",n:"Festive 67",e:"🎄",p:197},
+  {id:"tacoritas",n:"Los Tacoritas",e:"🌯",p:276},{id:"hackers",n:"Los Hackers",e:"💻",p:285},
+  {id:"
