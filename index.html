@@ -6,7 +6,7 @@
 <title>BrainCrash</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--card:rgba(8,26,66,.55);--line:rgba(255,255,255,.2);--txt:#f2f8ff;--dim:#b4d0f5;--gold:#ffc83d;--ok:#2ecc71;--bad:#e5484d;--bgimg:radial-gradient(ellipse 90% 26% at 18% 42%,rgba(150,80,255,.55),transparent 70%),radial-gradient(ellipse 90% 30% at 82% 38%,rgba(70,220,235,.5),transparent 70%),radial-gradient(ellipse 120% 34% at 50% 52%,rgba(40,120,230,.6),transparent 72%),linear-gradient(180deg,#040c28 0%,#0b2a5b 34%,#3b7bc9 62%,#d6e9ff 86%,#fff 100%);color-scheme:dark}
+:root{--card:rgba(8,26,66,.74);--line:rgba(255,255,255,.2);--txt:#f2f8ff;--dim:#b4d0f5;--gold:#ffc83d;--ok:#2ecc71;--bad:#e5484d;--bgimg:radial-gradient(ellipse 90% 26% at 18% 42%,rgba(150,80,255,.55),transparent 70%),radial-gradient(ellipse 90% 30% at 82% 38%,rgba(70,220,235,.5),transparent 70%),radial-gradient(ellipse 120% 34% at 50% 52%,rgba(40,120,230,.6),transparent 72%),linear-gradient(180deg,#040c28 0%,#0b2a5b 34%,#3b7bc9 62%,#d6e9ff 86%,#fff 100%);color-scheme:dark}
 body[data-theme=dark]{--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--dim:#a9aeb8;--bgimg:linear-gradient(180deg,#14161a,#262a31)}
 body[data-theme=winter]{--bgimg:linear-gradient(180deg,#1b4f8f,#6fb0ea 55%,#eaf5ff)}
 body[data-theme=rain]{--bgimg:linear-gradient(180deg,#141f2c,#2d4256 60%,#45607a)}
@@ -133,6 +133,9 @@ body[data-theme=newyear] #garland{display:flex}
 .wptr{position:absolute;left:50%;top:-8px;margin-left:-12px;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:28px solid #d8eaff;filter:drop-shadow(0 0 6px #4aa3ff);z-index:3}
 .wheelC{flex-direction:column;line-height:1}#wheelS{font-size:13px;color:#2ecc71;margin-top:7px;letter-spacing:1px;text-shadow:none}
 .wheelC small{font-size:11px;letter-spacing:2px;color:var(--dim);font-weight:600;margin-top:4px;text-shadow:none}
+.card,.cc,.pill,.ad,.menuI{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cc{background:linear-gradient(180deg,rgba(14,34,80,.82),rgba(10,26,64,.74))}
+body[data-theme=dark] .cc{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.05))}
 </style>
 </head>
 <body>
@@ -227,6 +230,10 @@ body[data-theme=newyear] #garland{display:flex}
 <div id="toast"></div>
 
 <script>
+const APP_VER="0.9";
+function showErr(t){ try{ let d=document.getElementById("errBox"); if(!d){ d=document.createElement("div"); d.id="errBox"; d.style.cssText="position:fixed;left:8px;right:8px;bottom:70px;z-index:99;background:#7a0f14;color:#fff;font:12px/1.35 monospace;padding:8px 10px;border-radius:10px;max-height:34vh;overflow:auto;white-space:pre-wrap"; d.onclick=()=>d.remove(); document.body.appendChild(d); d.textContent="BrainCrash v"+APP_VER+" — ошибка (нажмите, чтобы закрыть):\n"; } d.textContent+=t+"\n"; }catch(e){} }
+window.addEventListener("error",e=>showErr((e.message||"error")+" (строка "+(e.lineno||"?")+")"));
+window.addEventListener("unhandledrejection",e=>showErr("promise: "+(e.reason&&e.reason.message||e.reason)));
 /* ====== НАСТРОЙКИ ====== */
 const CFG = {
   API: "",                       // адрес вашего бота-сервера, например "https://example.com". Пусто = всё хранится только в телефоне
@@ -876,18 +883,4 @@ async function adminCall(action){
 }
 $("#adGive").onclick=()=>adminCall("give"); $("#adBan").onclick=()=>adminCall("ban"); $("#adUnban").onclick=()=>adminCall("unban");
 function checkBan(){ $("#mBan").classList.toggle("on",!!S.banned); }
-let syncing=false;
-async function sync(){
-  if(!CFG.API||syncing) return; syncing=true;
-  try{
-    const q=new URLSearchParams({id:S.uid,tg:tgUser?tgUser.id:0,init:(tg&&tg.initData)||"",ack:(S.ackq||[]).join(",")});
-    const r=await fetch(`${CFG.API}/sync?${q}`); const j=await r.json(); if(!j.ok) return;
-    S.ackq=[];
-    if(j.uid&&j.uid!==S.uid) S.uid=j.uid;
-    (j.grants||[]).forEach(g=>{ if(!S.seen.includes(g.gid)){ S.seen.push(g.gid); if(g.tk){ for(const k in g.tk) S.tk[k]=(S.tk[k]||0)+g.tk[k]; addHist("Оплата Stars: билеты на кейсы"); toast("Билеты на кейсы получены!"); } else { S.bal+=g.amount; addHist(`Получено от админа: ${fmt(g.amount)} C`); toast(`Вам начислено ${fmt(g.amount)} C`); } } S.ackq.push(g.gid); });
-    S.seen=S.seen.slice(-200); S.banned=!!j.banned; render(); checkBan();
-  }catch(e){} finally{ syncing=false; }
-}
-
-/* ====== СТАРТ ====== */
-applyTheme(); updFastUp(); renderCaseList(); renderDeal(); updFast(); render(); checkBan(); sync(); setInterval(sync,15000); tick(); setInter
+l
