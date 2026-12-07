@@ -129,6 +129,10 @@ body[data-theme=newyear] #garland{display:flex}
 #t-prof.slime{--dim:#8dff7a;--txt:#d6ffd0;--line:rgba(57,255,20,.4)}
 #t-prof.slime .card{border:2px solid #39ff14;background:linear-gradient(180deg,rgba(4,38,15,.92),rgba(6,61,24,.88));box-shadow:0 0 10px rgba(57,255,20,.45)}
 #t-prof.slime .chips button.on{border-color:#39ff14;background:rgba(57,255,20,.2)}
+.wspin{position:absolute;inset:0}
+.wptr{position:absolute;left:50%;top:-8px;margin-left:-12px;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:28px solid #d8eaff;filter:drop-shadow(0 0 6px #4aa3ff);z-index:3}
+.wheelC{flex-direction:column;line-height:1}#wheelS{font-size:13px;color:#2ecc71;margin-top:7px;letter-spacing:1px;text-shadow:none}
+.wheelC small{font-size:11px;letter-spacing:2px;color:var(--dim);font-weight:600;margin-top:4px;text-shadow:none}
 </style>
 </head>
 <body>
@@ -162,9 +166,9 @@ body[data-theme=newyear] #garland{display:flex}
   <section class="tab" id="t-up">
     <div class="card">
       <div id="upSel" class="dim" style="text-align:center">Выберите до 4 предметов</div>
-      <div class="wheelBox" id="wheelBox"><canvas id="wheel" width="500" height="500"></canvas><div class="arrow" id="arrow"><i></i></div><div class="wheelC" id="wheelC">50%</div></div>
+      <div class="wheelBox" id="wheelBox"><canvas id="wheel" width="500" height="500"></canvas><div class="wspin" id="arrow"><div class="wptr"></div></div><div class="wheelC" id="wheelC"><span id="wheelN">50%</span><small>ШАНС</small><b id="wheelS"></b></div></div>
       <div style="text-align:center" class="dim">Шанс: <b id="upPct">50</b>%</div>
-      <div style="text-align:center;font-size:13px;color:#2ecc71">Тонкая зелёная полоска (2,5%, при шансе от 6%): предмет x2 и спин дальше, пока не промахнётесь</div>
+      <div style="text-align:center;font-size:13px;color:#2ecc71">Зелёная полоска-стрик (2,5%, при шансе от 6%): предмет улучшается до цели, а дальше колесо 50/50 — каждый залёт даёт x2, пока не промахнётесь</div>
       <input type="range" id="upRange" min="1" max="75" step="1" value="50">
       <div class="mult" id="upPre"><button data-c="50">x2 (50%)</button><button data-c="25">x4 (25%)</button><button data-c="10">x10 (10%)</button></div>
       <div id="upTarget" class="dim" style="text-align:center;min-height:20px;margin-top:8px"></div>
@@ -318,7 +322,8 @@ const ITEMS = [
   {id:"chipso",n:"Chipso and Queso",e:"🧀",p:158},
   {id:"pizza",n:"Pizza and Ranch",e:"🍕",p:80},
   {id:"pancake",n:"Pancake and Syrup",e:"🥞",p:729},
-  {id:"bumba",n:"Bumbatron",e:"🤖",p:503}
+  {id:"bumba",n:"Bumbatron",e:"🤖",p:503},
+  {id:"esoksekolah",n:"Esok Sekolah",e:"🏫",p:15},{id:"nomyexamine",n:"No my examine",e:"😭",p:55},{id:"yesmyexamine",n:"Yes my examine",e:"😎",p:22}
 ];
 ITEMS.forEach(i=>i.r=i.p<20?"c":i.p<50?"u":i.p<130?"r":i.p<400?"e":i.p<2000?"l":"m");
 ITEMS.sort((a,b)=>a.p-b.p);
@@ -333,7 +338,22 @@ const CASES = [
   {id:"snow",     n:"Снежный",    e:"❄️",price:40, col:"#9fe3ff",items:["ketchura","lavador","orca","secret","ventoliero","primos","garama","noodle","sammyni","burguro"]},
   {id:"medium",   n:"Медиум",     e:"📦",price:65, col:"#ffc83d",items:["secret","ventoliero","primos","garama","noodle","sammyni","eviledon","burguro","pegasus","tralaledon","hotspot","capitano"]},
   {id:"newyear",  n:"Новогодний", e:"🎄",price:195,col:"#ff8a3d",fix:{dragon:0.0099},items:["losjolly","cooki","jolly","reindeer","sleigh","sekolah","festive","gerat","dragon"]},
-  {id:"bratva",   n:"Лос Братва", e:"💼",price:215,col:"#b66cff",items:["ketbros","lossecret","admins","hackers","tacoritas","amigos","spaghet","hotspot","cupids"]}
+  {id:"bratva",   n:"Лос Братва", e:"💼",price:215,col:"#b66cff",items:["ketbros","lossecret","admins","hackers","tacoritas","amigos","spaghet","hotspot","cupids"]},
+  {id:"zaiki",n:"Зайки-Побегайки",e:"🐰",price:20,col:"#ff9ecb",items:["bunito","basket","boppin","hopili","lavspin"]},
+  {id:"rasteniya",n:"Банда Растений",e:"🌱",price:40,col:"#4ade80",items:["ketchura","chorita","venus","fortunu"]},
+  {id:"koshelek",n:"Жирный Кошелёк",e:"💰",price:45,col:"#ffc83d",items:["puggy","cashcard","reindeer","musya","fortunu","lossecret","nomyexamine","garama","noodle","summer","tangcitos","esoksekolah","foxini"]},
+  {id:"dragons",n:"Драконий Склад",e:"🐲",price:40,col:"#ff6a1a",items:["nuclear","cerberus","garama","cashcard","noodle","summer","primos","esoksekolah","lossecret"]},
+  {id:"koshki",n:"Кошки-Мышки",e:"🐭",price:60,col:"#c4a1ff",items:["hammy","musya","spaghet","queenbee"]},
+  {id:"summer",n:"Лето на Максималках",e:"☀️",price:60,col:"#ffb347",items:["lavador","summer","quackini","swag","popcuru","cangurato","rosey","tictacs","nomyexamine","yesmyexamine","trackini"]},
+  {id:"taco",n:"Тако-Вечеринка",e:"🌮",price:85,col:"#ff9a3d",items:["sammyni","tacoritas","steakini","chipso","pizza","burguro","popcuru","lafood","tangcitos","losjolly","quackini","globa","tictacs","eviledon","chorita","ketbros"]},
+  {id:"sea",n:"Морской Волк",e:"🌊",price:115,col:"#4ad0ff",items:["orca","tralaledon","capitano","jelly","mobybros","fishino","kraken"]},
+  {id:"school",n:"Школа Выживания",e:"🎒",price:45,col:"#4aa3ff",items:["sekolahs","sekolah","examen","admins","hackers","primos","cashcard","esoksekolah","nomyexamine","yesmyexamine","summer","garama","noodle","ventoliero","secret","puggy","foxini"]},
+  {id:"bros",n:"Бросы",e:"🤝",price:85,col:"#8f7bff",items:["losbros","gym","examen","ketbros","mobybros","musya","lafood","swag","pegasus","quackini","orca","eggy"]},
+  {id:"glacier",n:"Ледниковый Период",e:"🧊",price:155,col:"#9fe3ff",items:["sleigh","jolly","festive","yeti","losjolly","dugdug","gym","queenbee","chipso","sekolah","cashcard","gerat"]},
+  {id:"sweets",n:"Сладкий Апокалипсис",e:"🍭",price:290,col:"#ff7ad9",items:["cooki","smore","pancake","cakini","sekolah","gerat","cangurato","guest666","sekolahs","admins","hackers","tacoritas","popcuru","colacat"]},
+  {id:"night",n:"Страшная Ночь",e:"👻",price:195,col:"#7a5cff",items:["eviledon","hotspot","guest666","casaboo","medusini","cangurato","fortunu","hopili","dugdug","cerberus","sammyni","hydra"]},
+  {id:"space",n:"Космический Мусор",e:"🚀",price:195,col:"#5b8cff",items:["globa","hackers","pegasus","bumba","cangurato","fortunu","hopili","dugdug","cerberus","eviledon","hydra"]},
+  {id:"gold",n:"Золотая Лихорадка",e:"💎",price:300,col:"#ffd24a",items:["cupids","capitano","foxini","griffin","lovebear","smore","lossecret","bumba","examen","admins","tralaledon","colacat"]}
 ];
 const WEIGHT_POW = 1.1; // средние брейнроты стали выпадать чуть чаще
 [["c3","3 монеты",3],["c5","5 монет",5],["c7","7 монет",7]].forEach(([id,n,p])=>{ BY[id]={id,n,e:"🪙",p,r:"c",coin:1}; });
@@ -342,11 +362,11 @@ const mx=m=>m&&MUT[m]?MUT[m].x:1;
 function rollMut(k=1){ const r=Math.random()*100/k; let a=0; for(const m in MUT){ a+=MUT[m].w; if(r<a) return m; } return null; }
 const V=o=>Math.round(BY[o.id].p*mx(o.m));
 const SHOP=[
- {id:"winter",t:"theme",n:"Тема «Зима»",e:"❄️",p:150},{id:"rain",t:"theme",n:"Тема «Дождь»",e:"🌧️",p:200},
- {id:"gold",t:"frame",n:"Золотая рамка",e:"🥇",p:250},{id:"ice",t:"frame",n:"Ледяная рамка",e:"🧊",p:300},{id:"neon",t:"frame",n:"Неоновая рамка",e:"💜",p:350},
- {id:"sunset",t:"pbg",n:"Фон «Закат»",e:"🌇",p:400},{id:"space",t:"pbg",n:"Фон «Космос»",e:"🌌",p:450},{id:"lava",t:"pbg",n:"Фон «Лава»",e:"🌋",p:500},
- {id:"xmas",t:"frame",n:"Новогодняя рамка",e:"🎁",p:150},{id:"lavaf",t:"frame",n:"Рамка «Лава»",e:"🌋",p:200},
- {id:"black",t:"pbg",n:"Фон «Чёрный»",e:"⬛",p:50},{id:"xmasbg",t:"pbg",n:"Фон «Новогодний»",e:"🎄",p:150},{id:"slime",t:"pbg",n:"Фон «Неон-слайм»",e:"🟢",p:300}];
+ {id:"winter",t:"theme",n:"Тема «Зима»",e:"❄️",p:75},{id:"rain",t:"theme",n:"Тема «Дождь»",e:"🌧️",p:100},
+ {id:"gold",t:"frame",n:"Золотая рамка",e:"🥇",p:125},{id:"ice",t:"frame",n:"Ледяная рамка",e:"🧊",p:150},{id:"neon",t:"frame",n:"Неоновая рамка",e:"💜",p:175},
+ {id:"sunset",t:"pbg",n:"Фон «Закат»",e:"🌇",p:200},{id:"space",t:"pbg",n:"Фон «Космос»",e:"🌌",p:225},{id:"lava",t:"pbg",n:"Фон «Лава»",e:"🌋",p:250},
+ {id:"xmas",t:"frame",n:"Новогодняя рамка",e:"🎁",p:75},{id:"lavaf",t:"frame",n:"Рамка «Лава»",e:"🌋",p:100},
+ {id:"black",t:"pbg",n:"Фон «Чёрный»",e:"⬛",p:25},{id:"xmasbg",t:"pbg",n:"Фон «Новогодний»",e:"🎄",p:75},{id:"slime",t:"pbg",n:"Фон «Неон-слайм»",e:"🟢",p:150}];
 const THEMES=[["aurora","Светлая"],["dark","Тёмная"],["newyear","Новогодняя 🎄"],["winter","Зима"],["rain","Дождь"]];
 const FREE_TH=["aurora","dark","newyear"];
 const MENU=[["inv","🎒 Инвентарь"],["coll","📖 Коллекция"],["shop","🛍 Магазин"],["look","🎨 Оформление"],["adv","🎄 Адвент-календарь"],["wheel","🎡 Колесо удачи"],["coin","🪙 Монетка"],["crash","🚀 Краш"],["mines","💣 Мины"],["prof","👤 Профиль"]];
@@ -572,12 +592,16 @@ let upSels=[], upTgt=null, upC=.5, upBusy=false, rot=0;
 const bn=()=>Math.round(upC*100)>=6?.025:0, MAXSEL=4, stake=()=>upSels.reduce((a,o)=>a+V(o),0);
 function targetFor(v){ if(upTgt) return upTgt; const want=v/upC*.95; let best=null, bd=1e9; for(const it of ITEMS){ if(it.p<=v) continue; const d=Math.abs(Math.log(it.p/want)); if(d<bd){bd=d;best=it;} } return best; }
 function doubleOf(v){ let best=null, bd=1e9; for(const x of ITEMS){ if(x.p<=v) continue; const d=Math.abs(Math.log(x.p/(v*2))); if(d<bd){bd=d;best=x;} } return best; }
-function drawWheel(){
+function drawWheel(u=upC,bb=bn(),st=0){
   const cv=$("#wheel"), x=cv.getContext("2d"), c=250, R=235; x.clearRect(0,0,500,500);
-  const a0=-Math.PI/2, a1=a0+upC*Math.PI*2, a2=a1+bn()*Math.PI*2;
-  x.lineWidth=40; [[a0,a1,"#3b8cff"],[a1,a2,"#2ecc71"],[a2,a0+Math.PI*2,"#3a3d44"]].forEach(([s,e,col])=>{ x.beginPath(); x.arc(c,c,R-20,s,e); x.strokeStyle=col; x.stroke(); });
-  x.fillStyle="rgba(8,30,75,.85)"; x.beginPath(); x.arc(c,c,R-48,0,7); x.fill();
-  $("#wheelC").textContent=Math.round(upC*100)+"%";
+  x.strokeStyle="rgba(130,170,235,.6)";
+  for(let i=0;i<90;i++){ const a=i*Math.PI*2/90, big=i%5===0, r1=R+4, r2=R+(big?13:8); x.lineWidth=big?3:1.6; x.beginPath(); x.moveTo(c+Math.cos(a)*r1,c+Math.sin(a)*r1); x.lineTo(c+Math.cos(a)*r2,c+Math.sin(a)*r2); x.stroke(); }
+  x.lineWidth=40; x.beginPath(); x.arc(c,c,R-20,0,Math.PI*2); x.strokeStyle="#0d1736"; x.stroke();
+  const a0=-Math.PI/2, a1=a0+u*Math.PI*2, a2=a1+bb*Math.PI*2;
+  [[a0,a1,"#3b8cff"],[a1,a2,"#2ecc71"],[a2,a0+Math.PI*2,"#3a3d44"]].forEach(([s0,e0,col])=>{ x.beginPath(); x.arc(c,c,R-20,s0,e0); x.strokeStyle=col; x.stroke(); });
+  x.lineWidth=3; x.strokeStyle="#4a6fd8"; [R+1,R-41].forEach(r=>{ x.beginPath(); x.arc(c,c,r,0,Math.PI*2); x.stroke(); });
+  x.fillStyle="rgba(8,30,75,.92)"; x.beginPath(); x.arc(c,c,R-48,0,7); x.fill();
+  $("#wheelN").textContent=Math.round(u*100)+"%"; $("#wheelS").textContent=st?`СТРИК ×${st}`:"";
 }
 function renderUp(){
   upSels=upSels.filter(o=>S.inv.includes(o));
@@ -594,10 +618,10 @@ $("#upGrid").onclick=e=>{ if(upBusy) return; const d=e.target.closest("[data-u]"
   upTgt=null; renderUp(); };
 $("#upRange").oninput=e=>{ if(upBusy){ e.target.value=Math.round(upC*100); return; } upC=+e.target.value/100; upTgt=null; renderUp(); };
 $("#upPre").onclick=e=>{ const b=e.target.closest("button"); if(!b||upBusy) return; upC=+b.dataset.c/100; upTgt=null; renderUp(); };
-function roll(){
-  const deg=upC*360, bd=bn()*360, mg=Math.min(5,deg*.12), r=Math.random();
-  if(r<upC) return {z:"win",ang:mg+Math.random()*(deg-2*mg)};
-  if(bd>0&&r<upC+bn()) return {z:"bonus",ang:deg+3+Math.random()*(bd-6)};
+function roll(u=upC,bb=bn()){
+  const deg=u*360, bd=bb*360, mg=Math.min(5,deg*.12), r=Math.random();
+  if(r<u) return {z:"win",ang:mg+Math.random()*(deg-2*mg)};
+  if(bd>0&&r<u+bb) return {z:"bonus",ang:deg+3+Math.random()*(bd-6)};
   return {z:"lose",ang:deg+bd+4+Math.random()*(360-deg-bd-8)};
 }
 async function spin(ang){
@@ -620,16 +644,18 @@ $("#upBtn").onclick=async()=>{
     addHist(`Апгрейд: ${names} → ${to.n}${m?" ("+MUT[m].n+")":""}`); SND.win(); haptic("heavy"); confetti();
     res(pic(to,80),"Успех!",`${names}<br>→ ${to.e} <b>${to.n}</b>${mtag(m)}`); }
   else if(r.z==="bonus"){
-    S.upWin++; rm(); let cur=null, val=v, steps=0;
+    S.upWin++; rm(); upTgt=null; let streak=1, cur={uid:newUid(),id:to.id}, val=to.p; S.inv.push(cur); noteDrop(to);
+    SND.win(); haptic("heavy"); confetti(); drawWheel(.5,0,streak); toast(`Стрик! ${to.n} (${fmt(to.p)} C), дальше 50/50 на x2`);
     while(true){
       const nx=doubleOf(val); if(!nx) break;
-      if(cur) S.inv=S.inv.filter(x=>x!==cur);
-      cur={uid:newUid(),id:nx.id}; S.inv.push(cur); val=nx.p; steps++; noteDrop(nx); SND.win(); haptic("heavy"); confetti(); toast(`Бонус! ${nx.n} (${fmt(nx.p)} C)`);
-      r=roll(); await spin(r.ang); if(r.z!=="bonus") break;
+      await new Promise(r=>setTimeout(r,S.fastUp?300:900));
+      r=roll(.5,0); await spin(r.ang);
+      if(r.z!=="win") break;
+      S.inv=S.inv.filter(x=>x!==cur); cur={uid:newUid(),id:nx.id}; S.inv.push(cur); val=nx.p; streak++; noteDrop(nx);
+      SND.win(); haptic("heavy"); confetti(); drawWheel(.5,0,streak); toast(`Стрик ×${streak}! ${nx.n} (${fmt(nx.p)} C)`);
     }
-    if(!cur){ S.inv.push(...sel); upSels=sel; res("🟢","Бонус!","Выше ничего нет, предметы сохранены."); }
-    else { upSels=[cur]; const end=BY[cur.id]; addHist(`Бонус-цепочка: ${names} → ${end.n} (x2 × ${steps})`); res(pic(end,80),"Бонус-цепочка!",`${names}<br>→ ${end.e} <b>${end.n}</b><br>Удвоений: ${steps}. Промах — предмет сохранён.`); }
-    upTgt=null; }
+    upSels=[cur]; const end=BY[cur.id]; addHist(`Стрик ×${streak}: ${names} → ${end.n}`); SND.win();
+    res(pic(end,80),`Стрик ×${streak}!`,`${names}<br>→ ${end.e} <b>${end.n}</b> (${fmt(end.p)} C)<br>Промах — стрик сбрасывается, предмет остаётся у вас.`); }
   else { rm(); upTgt=null; addHist(`Апгрейд не удался: потеряно ${names}`); SND.lose(); haptic("heavy");
     const wb=$("#wheelBox"); wb.classList.add("shake"); await new Promise(r=>setTimeout(r,500)); wb.classList.remove("shake");
     const q=wb.getBoundingClientRect(); explode(q.left+q.width/2,q.top+q.height/2); await new Promise(r=>setTimeout(r,500));
@@ -864,8 +890,4 @@ async function sync(){
 }
 
 /* ====== СТАРТ ====== */
-applyTheme(); updFastUp(); renderCaseList(); renderDeal(); updFast(); render(); checkBan(); sync(); setInterval(sync,15000); tick(); setInterval(tick,1000);
-
-</script>
-</body>
-</html>
+applyTheme(); updFastUp(); renderCaseList(); renderDeal(); updFast(); render(); checkBan(); sync(); setInterval(sync,15000); tick(); setInter
