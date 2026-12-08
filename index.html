@@ -339,28 +339,28 @@ const H=3600e3;
 const CASES = [
   {id:"free",     n:"Подарок",    e:"🎀",price:0,cd:8*H, col:"#43d98a",fix:{c3:.14,c5:.09,c7:.05,garama:.02},items:["tang","grande","los67","ketupat","tictac","puggy","combi","nuclear","ketchura","garama","c3","c5","c7"]},
   {id:"friend",   n:"Дружеский",  e:"💌",price:0,cd:24*H,ref:1,col:"#ff9ecb",fix:{c5:.08,c7:.05},items:["tang","ketupat","los67","tictac","combi","nuclear","ketchura","lavador","orca","secret","ventoliero","primos","c5","c7"]},
-  {id:"minimum",  n:"Минимум",    e:"🎁",price:15, col:"#8fa3bd",items:["tang","grande","los67","ketupat","tictac","puggy","combi","nuclear","ketchura","lavador","orca"]},
-  {id:"homyachki",n:"Хомячки",    e:"🐹",price:18, col:"#ff9ecb",items:["bunito","lavspin","basket","hammy","chorita","musya"]},
-  {id:"malyutki", n:"Лос Малютки",e:"🧒",price:26, col:"#4aa3ff",items:["los67","combi","losbros","primos","losjolly","hotspot"]},
-  {id:"snow",     n:"Снежный",    e:"❄️",price:40, col:"#9fe3ff",items:["ketchura","lavador","orca","secret","ventoliero","primos","garama","noodle","sammyni","burguro"]},
-  {id:"medium",   n:"Медиум",     e:"📦",price:65, col:"#ffc83d",items:["secret","ventoliero","primos","garama","noodle","sammyni","eviledon","burguro","pegasus","tralaledon","hotspot","capitano"]},
-  {id:"newyear",  n:"Новогодний", e:"🎄",price:195,col:"#ff8a3d",fix:{dragon:0.0099},items:["losjolly","cooki","jolly","reindeer","sleigh","sekolah","festive","gerat","dragon"]},
-  {id:"bratva",   n:"Лос Братва", e:"💼",price:215,col:"#b66cff",items:["ketbros","lossecret","admins","hackers","tacoritas","amigos","spaghet","hotspot","cupids"]},
-  {id:"zaiki",n:"Зайки-Побегайки",e:"🐰",price:20,col:"#ff9ecb",items:["bunito","basket","boppin","hopili","lavspin"]},
-  {id:"rasteniya",n:"Банда Растений",e:"🌱",price:40,col:"#4ade80",items:["ketchura","chorita","venus","fortunu"]},
-  {id:"koshelek",n:"Жирный Кошелёк",e:"💰",price:45,col:"#ffc83d",items:["puggy","cashcard","reindeer","musya","fortunu","lossecret","nomyexamine","garama","noodle","summer","tangcitos","esoksekolah","foxini"]},
-  {id:"dragons",n:"Драконий Склад",e:"🐲",price:40,col:"#ff6a1a",items:["nuclear","cerberus","garama","cashcard","noodle","summer","primos","esoksekolah","lossecret"]},
-  {id:"koshki",n:"Кошки-Мышки",e:"🐭",price:60,col:"#c4a1ff",items:["hammy","musya","spaghet","queenbee"]},
-  {id:"summer",n:"Лето на Максималках",e:"☀️",price:60,col:"#ffb347",items:["lavador","summer","quackini","swag","popcuru","cangurato","rosey","tictacs","nomyexamine","yesmyexamine","trackini"]},
-  {id:"taco",n:"Тако-Вечеринка",e:"🌮",price:85,col:"#ff9a3d",items:["sammyni","tacoritas","steakini","chipso","pizza","burguro","popcuru","lafood","tangcitos","losjolly","quackini","globa","tictacs","eviledon","chorita","ketbros"]},
-  {id:"sea",n:"Морской Волк",e:"🌊",price:115,col:"#4ad0ff",items:["orca","tralaledon","capitano","jelly","mobybros","fishino","kraken"]},
-  {id:"school",n:"Школа Выживания",e:"🎒",price:45,col:"#4aa3ff",items:["sekolahs","sekolah","examen","admins","hackers","primos","cashcard","esoksekolah","nomyexamine","yesmyexamine","summer","garama","noodle","ventoliero","secret","puggy","foxini"]},
-  {id:"bros",n:"Бросы",e:"🤝",price:85,col:"#8f7bff",items:["losbros","gym","examen","ketbros","mobybros","musya","lafood","swag","pegasus","quackini","orca","eggy"]},
-  {id:"glacier",n:"Ледниковый Период",e:"🧊",price:155,col:"#9fe3ff",items:["sleigh","jolly","festive","yeti","losjolly","dugdug","gym","queenbee","chipso","sekolah","cashcard","gerat"]},
-  {id:"sweets",n:"Сладкий Апокалипсис",e:"🍭",price:290,col:"#ff7ad9",items:["cooki","smore","pancake","cakini","sekolah","gerat","cangurato","guest666","sekolahs","admins","hackers","tacoritas","popcuru","colacat"]},
-  {id:"night",n:"Страшная Ночь",e:"👻",price:195,col:"#7a5cff",items:["eviledon","hotspot","guest666","casaboo","medusini","cangurato","fortunu","hopili","dugdug","cerberus","sammyni","hydra"]},
-  {id:"space",n:"Космический Мусор",e:"🚀",price:195,col:"#5b8cff",items:["globa","hackers","pegasus","bumba","cangurato","fortunu","hopili","dugdug","cerberus","eviledon","hydra"]},
-  {id:"gold",n:"Золотая Лихорадка",e:"💎",price:300,col:"#ffd24a",items:["cupids","capitano","foxini","griffin","lovebear","smore","lossecret","bumba","examen","admins","tralaledon","colacat"]}
+  {id:"minimum",  n:"Минимум",    e:"🎁",price:15, col:"#8fa3bd",items:["tang","grande","los67","ketupat","tictac","puggy","combi","nuclear","ketchura","lavador","orca","lavspin","hammy"]},
+  {id:"homyachki",n:"Хомячки",    e:"🐹",price:18, col:"#ff9ecb",items:["bunito","lavspin","basket","hammy","chorita","musya","nuclear","ketchura"]},
+  {id:"malyutki", n:"Лос Малютки",e:"🧒",price:26, col:"#4aa3ff",items:["los67","combi","losbros","primos","losjolly","hotspot","chorita","orca"]},
+  {id:"snow",     n:"Снежный",    e:"❄️",price:40, col:"#9fe3ff",items:["ketchura","lavador","orca","secret","ventoliero","primos","garama","noodle","sammyni","burguro","tangcitos","nomyexamine"]},
+  {id:"medium",   n:"Медиум",     e:"📦",price:65, col:"#ffc83d",items:["secret","ventoliero","primos","garama","noodle","sammyni","eviledon","burguro","pegasus","tralaledon","hotspot","capitano","summer","tictacs"]},
+  {id:"newyear",  n:"Новогодний", e:"🎄",price:195,col:"#ff8a3d",fix:{dragon:0.0099},items:["losjolly","cooki","jolly","reindeer","sleigh","sekolah","festive","gerat","dragon","boppin","cerberus"]},
+  {id:"bratva",   n:"Лос Братва", e:"💼",price:215,col:"#b66cff",items:["ketbros","lossecret","admins","hackers","tacoritas","amigos","spaghet","hotspot","cupids","sekolah","cangurato"]},
+  {id:"zaiki",n:"Зайки-Побегайки",e:"🐰",price:20,col:"#ff9ecb",items:["bunito","basket","boppin","hopili","lavspin","nuclear","chorita","orca"]},
+  {id:"rasteniya",n:"Банда Растений",e:"🌱",price:40,col:"#4ade80",items:["ketchura","chorita","venus","fortunu","tangcitos","primos"]},
+  {id:"koshelek",n:"Жирный Кошелёк",e:"💰",price:45,col:"#ffc83d",items:["puggy","cashcard","reindeer","musya","fortunu","lossecret","nomyexamine","garama","noodle","summer","tangcitos","esoksekolah","foxini","secret","eviledon"]},
+  {id:"dragons",n:"Драконий Склад",e:"🐲",price:40,col:"#ff6a1a",items:["nuclear","cerberus","garama","cashcard","noodle","summer","primos","esoksekolah","lossecret","secret","nomyexamine"]},
+  {id:"koshki",n:"Кошки-Мышки",e:"🐭",price:60,col:"#c4a1ff",items:["hammy","musya","spaghet","queenbee","summer","losjolly"]},
+  {id:"summer",n:"Лето на Максималках",e:"☀️",price:60,col:"#ffb347",items:["lavador","summer","quackini","swag","popcuru","cangurato","rosey","tictacs","nomyexamine","yesmyexamine","trackini","garama","sammyni"]},
+  {id:"taco",n:"Тако-Вечеринка",e:"🌮",price:85,col:"#ff9a3d",items:["sammyni","tacoritas","steakini","chipso","pizza","burguro","popcuru","lafood","tangcitos","losjolly","quackini","globa","tictacs","eviledon","chorita","ketbros","nomyexamine","hotspot"]},
+  {id:"sea",n:"Морской Волк",e:"🌊",price:115,col:"#4ad0ff",items:["orca","tralaledon","capitano","jelly","mobybros","fishino","kraken","swag","cooki"]},
+  {id:"school",n:"Школа Выживания",e:"🎒",price:45,col:"#4aa3ff",items:["sekolahs","sekolah","examen","admins","hackers","primos","cashcard","esoksekolah","nomyexamine","yesmyexamine","summer","garama","noodle","ventoliero","secret","puggy","foxini","tangcitos","eviledon"]},
+  {id:"bros",n:"Бросы",e:"🤝",price:85,col:"#8f7bff",items:["losbros","gym","examen","ketbros","mobybros","musya","lafood","swag","pegasus","quackini","orca","eggy","burguro","hotspot"]},
+  {id:"glacier",n:"Ледниковый Период",e:"🧊",price:155,col:"#9fe3ff",items:["sleigh","jolly","festive","yeti","losjolly","dugdug","gym","queenbee","chipso","sekolah","cashcard","gerat","reindeer","cerberus"]},
+  {id:"sweets",n:"Сладкий Апокалипсис",e:"🍭",price:290,col:"#ff7ad9",items:["cooki","smore","pancake","cakini","sekolah","gerat","cangurato","guest666","sekolahs","admins","hackers","tacoritas","popcuru","colacat","hopili","lossecret"]},
+  {id:"night",n:"Страшная Ночь",e:"👻",price:195,col:"#7a5cff",items:["eviledon","hotspot","guest666","casaboo","medusini","cangurato","fortunu","hopili","dugdug","cerberus","sammyni","hydra","chipso","hackers"]},
+  {id:"space",n:"Космический Мусор",e:"🚀",price:195,col:"#5b8cff",items:["globa","hackers","pegasus","bumba","cangurato","fortunu","hopili","dugdug","cerberus","eviledon","hydra","gym","tacoritas"]},
+  {id:"gold",n:"Золотая Лихорадка",e:"💎",price:300,col:"#ffd24a",items:["cupids","capitano","foxini","griffin","lovebear","smore","lossecret","bumba","examen","admins","tralaledon","colacat","hackers","guest666"]}
 ];
 const WEIGHT_POW = 1.1; // средние брейнроты стали выпадать чуть чаще
 [["c3","3 монеты",3],["c5","5 монет",5],["c7","7 монет",7]].forEach(([id,n,p])=>{ BY[id]={id,n,e:"🪙",p,r:"c",coin:1}; });
@@ -876,11 +876,31 @@ async function adminCall(action){
   if(admLocal){
     if(+idS!==S.uid) return toast("Без сервера можно только свой ID ("+S.uid+"). Для других игроков нужен сервер");
     if(action!=="give") return toast("Бан и разбан работают только с сервером");
-    S.bal+=+amS; addHist(`Админ выдал ${fmt(+amS)} C`); render(); return toast(`Выдано ${fmt(+amS)} C игроку ${idS}`);
-  }
+    S.bal+=+amS; addHist(`Админ выдал ${fmt(+amS)} C`); render(); return toast(`В
+    }
   try{ const j=await api("/admin",{action,id:idS,amount:action==="give"?amS:"0",password:admPw}); toast(j.ok?(j.msg||"Готово"):(j.error||"Ошибка")); if(j.ok) sync(); }
   catch(e){ toast("Сервер недоступен"); }
 }
 $("#adGive").onclick=()=>adminCall("give"); $("#adBan").onclick=()=>adminCall("ban"); $("#adUnban").onclick=()=>adminCall("unban");
 function checkBan(){ $("#mBan").classList.toggle("on",!!S.banned); }
-l
+let syncing=false;
+async function sync(){
+  if(!CFG.API||syncing) return; syncing=true;
+  try{
+    const q=new URLSearchParams({id:S.uid,tg:tgUser?tgUser.id:0,init:(tg&&tg.initData)||"",ack:(S.ackq||[]).join(",")});
+    const r=await fetch(`${CFG.API}/sync?${q}`); const j=await r.json(); if(!j.ok) return;
+    S.ackq=[];
+    if(j.uid&&j.uid!==S.uid) S.uid=j.uid;
+    (j.grants||[]).forEach(g=>{ if(!S.seen.includes(g.gid)){ S.seen.push(g.gid); if(g.tk){ for(const k in g.tk) S.tk[k]=(S.tk[k]||0)+g.tk[k]; addHist("Оплата Stars: билеты на кейсы"); toast("Билеты на кейсы получены!"); } else { S.bal+=g.amount; addHist(`Получено от админа: ${fmt(g.amount)} C`); toast(`Вам начислено ${fmt(g.amount)} C`); } } S.ackq.push(g.gid); });
+    S.seen=S.seen.slice(-200); S.banned=!!j.banned; render(); checkBan();
+  }catch(e){} finally{ syncing=false; }
+}
+
+/* ====== СТАРТ ====== */
+[applyTheme,updFastUp,renderCaseList,renderDeal,render,checkBan,tick].forEach(f=>{ try{ f(); }catch(e){ showErr("старт "+f.name+": "+e.message); } });
+try{ sync(); }catch(e){ showErr("sync: "+e.message); }
+setInterval(sync,15000); setInterval(()=>{ try{ tick(); }catch(e){ showErr("tick: "+e.message); } },1000);
+
+</script>
+</body>
+</html>
