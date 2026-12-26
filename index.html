@@ -138,9 +138,11 @@ body[data-theme=newyear] #garland{display:flex}
 body[data-theme=dark] .cc{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.05))}
 </style>
 <script>
-const APP_VER="0.10";
+const APP_VER="0.12";
+try{ if(/[?&]reset=1/.test(location.search)) localStorage.removeItem("braincrash_v2"); }catch(e){}
 function showErr(t){ try{ let d=document.getElementById("errBox"); if(!d){ d=document.createElement("div"); d.id="errBox"; d.style.cssText="position:fixed;left:8px;right:8px;bottom:70px;z-index:99;background:#7a0f14;color:#fff;font:12px/1.35 monospace;padding:8px 10px;border-radius:10px;max-height:34vh;overflow:auto;white-space:pre-wrap"; d.onclick=()=>d.remove(); document.body.appendChild(d); d.textContent="BrainCrash v"+APP_VER+" — ошибка (нажмите, чтобы закрыть):\n"; } d.textContent+=t+"\n"; }catch(e){} }
 window.addEventListener("error",e=>showErr((e.message||"error")+" (строка "+(e.lineno||"?")+")"));
+setTimeout(function(){ if(window.__bcOK) return; var sc=document.scripts, last=sc[sc.length-1]; showErr("Игра не запустилась за 3.5 сек.\nUA: "+navigator.userAgent+"\nreadyState: "+document.readyState+"\nTelegram: "+(window.Telegram?"да":"нет")+"\nскриптов: "+sc.length+", длина последнего: "+(last&&last.text?last.text.length:"нет")+"\nURL: "+location.href); },3500);
 window.addEventListener("unhandledrejection",e=>showErr("promise: "+(e.reason&&e.reason.message||e.reason)));
 </script>
 </head>
@@ -150,7 +152,7 @@ window.addEventListener("unhandledrejection",e=>showErr("promise: "+(e.reason&&e
 <div id="app">
 <header>
   <button class="pill" id="menuBtn" aria-label="Меню">☰</button>
-  <h1><small id="ver" style="font:600 9px sans-serif;color:var(--dim);position:absolute;left:0;bottom:-12px">v0.10</small><span class="hat">🎅</span>Brain<span id="secret">C</span>rash <span class="tree"></span></h1>
+  <h1><small id="ver" style="font:600 9px sans-serif;color:var(--dim);position:absolute;left:0;bottom:-12px">v0.12</small><span class="hat">🎅</span>Brain<span id="secret">C</span>rash <span class="tree"></span></h1>
   <div class="pill"><span class="coin">C</span> <span id="bal">0</span></div>
   <button class="pill" id="profBtn">👤</button>
 </header>
@@ -855,4 +857,55 @@ function tick(){
 /* ====== АДМИН (пароль и все действия проверяет СЕРВЕР, в этом файле пароля нет) ====== */
 let admPw="";
 async function api(path,body){
-  const r=await fetch(CFG.API+path,{method:"POST",headers:{"Content-Type":"ap
+  const r=await fetch(CFG.API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,initData:(tg&&tg.initData)||"",tg:tgUser?tgUser.id:0})});
+  try{ return await r.json(); }catch(e){ return {ok:false,error:"Ошибка сервера"}; }
+}
+$("#secret").onclick=()=>{ admPw=""; $("#adLogin").style.display="block"; $("#adMain").style.display="none"; $("#adPass").value=""; $("#mAdmin").classList.add("on"); };
+const ADMIN_HASH="7d9ba426dfeed7ad8c338606f09e6b441d5cd7e8e0908d7dd1730b35a2b9e8c9";
+async function sha256(t){ const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+let admLocal=false;
+function openAdm(){ $("#adLogin").style.display="none"; $("#adMain").style.display="block"; }
+$("#adGo").onclick=async()=>{
+  const pw=$("#adPass").value.trim(); if(!pw) return toast("Введите пароль");
+  if(CFG.API){ try{ const j=await api("/admin",{action:"auth",password:pw}); if(j.ok){ admPw=pw; admLocal=false; openAdm(); } else toast(j.error||"Неверный пароль"); }catch(e){ toast("Сервер недоступен"); } return; }
+  try{ if(await sha256(pw)===ADMIN_HASH){ admPw=pw; admLocal=true; openAdm(); toast("Без сервера: управление только вашим ID "+S.uid); } else toast("Неверный пароль"); }catch(e){ toast("Не удалось проверить пароль"); }
+};
+async function adminCall(action){
+  if(!admPw) return toast("Сначала войдите в админку");
+  const idS=$("#adId").value.trim(), amS=$("#adAmt").value.trim();
+  if(!/^\d{1,9}$/.test(idS)) return toast("ID — только цифры (например 102)");
+  if(action==="give"){ if(!/^\d{1,9}$/.test(amS)||+amS<1) return toast("Сумма — целое число больше 0"); }
+  const q=action==="give"?`Выдать ${fmt(+amS)} C игроку с ID ${idS}?`:action==="ban"?`Забанить игрока с ID ${idS}?`:`Разбанить игрока с ID ${idS}?`;
+  if(!await ask(q)) return;
+  if(admLocal){
+    if(+idS!==S.uid) return toast("Без сервера можно только свой ID ("+S.uid+"). Для других игроков нужен сервер");
+    if(action!=="give") return toast("Бан и разбан работают только с сервером");
+    S.bal+=+amS; addHist(`Админ выдал ${fmt(+amS)} C`); render(); return toast(`Выдано ${fmt(+amS)} C игроку ${idS}`);
+  }
+  try{ const j=await api("/admin",{action,id:idS,amount:action==="give"?amS:"0",password:admPw}); toast(j.ok?(j.msg||"Готово"):(j.error||"Ошибка")); if(j.ok) sync(); }
+  catch(e){ toast("Сервер недоступен"); }
+}
+$("#adGive").onclick=()=>adminCall("give"); $("#adBan").onclick=()=>adminCall("ban"); $("#adUnban").onclick=()=>adminCall("unban");
+function checkBan(){ $("#mBan").classList.toggle("on",!!S.banned); }
+let syncing=false;
+async function sync(){
+  if(!CFG.API||syncing) return; syncing=true;
+  try{
+    const q=new URLSearchParams({id:S.uid,tg:tgUser?tgUser.id:0,init:(tg&&tg.initData)||"",ack:(S.ackq||[]).join(",")});
+    const r=await fetch(`${CFG.API}/sync?${q}`); const j=await r.json(); if(!j.ok) return;
+    S.ackq=[];
+    if(j.uid&&j.uid!==S.uid) S.uid=j.uid;
+    (j.grants||[]).forEach(g=>{ if(!S.seen.includes(g.gid)){ S.seen.push(g.gid); if(g.tk){ for(const k in g.tk) S.tk[k]=(S.tk[k]||0)+g.tk[k]; addHist("Оплата Stars: билеты на кейсы"); toast("Билеты на кейсы получены!"); } else { S.bal+=g.amount; addHist(`Получено от админа: ${fmt(g.amount)} C`); toast(`Вам начислено ${fmt(g.amount)} C`); } } S.ackq.push(g.gid); });
+    S.seen=S.seen.slice(-200); S.banned=!!j.banned; render(); checkBan();
+  }catch(e){} finally{ syncing=false; }
+}
+
+/* ====== СТАРТ ====== */
+[applyTheme,updFastUp,renderCaseList,renderDeal,render,checkBan,tick].forEach(f=>{ try{ f(); }catch(e){ showErr("старт "+f.name+": "+e.message); } });
+window.__bcOK=1;
+try{ sync(); }catch(e){ showErr("sync: "+e.message); }
+setInterval(sync,15000); setInterval(()=>{ try{ tick(); }catch(e){ showErr("tick: "+e.message); } },1000);
+
+</script>
+</body>
+</html>
